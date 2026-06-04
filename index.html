@@ -1,0 +1,185 @@
+HTML
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Honey Flow - Rollic Level</title>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial;
+    background:linear-gradient(180deg,#fff7b0,#ffb300);
+    text-align:center;
+    color:#222;
+}
+
+h1{ margin:12px; }
+
+#honey{
+    font-size:26px;
+    font-weight:bold;
+}
+
+#bee{
+    font-size:110px;
+    cursor:pointer;
+    user-select:none;
+    transition:0.08s;
+}
+
+#bee:active{ transform:scale(0.88); }
+
+.panel{
+    background:#fff;
+    margin:10px;
+    padding:12px;
+    border-radius:15px;
+    box-shadow:0 4px 12px rgba(0,0,0,0.1);
+}
+
+button{
+    padding:10px;
+    margin:5px;
+    border:none;
+    border-radius:10px;
+    background:#222;
+    color:#fff;
+}
+
+.small{ font-size:13px; opacity:0.8; }
+
+.legendary{
+    color:gold;
+    font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🐝 HONEY FLOW</h1>
+
+<div id="honey">🍯 0</div>
+<div class="small">Bal üret → yükselt → prestij yap → efsane ol</div>
+
+<div id="bee" onclick="tap()">🐝</div>
+
+<div class="panel">
+    <button onclick="buyClick()">Click +1</button>
+    <button onclick="buyAuto()">Auto Bee</button>
+    <button onclick="prestige()">PRESTIGE 🔥</button>
+</div>
+
+<div class="panel">
+    <div>⚡ Click: <span id="cp">1</span></div>
+    <div>🤖 Auto: <span id="ab">0</span></div>
+    <div>🔥 Prestige: <span id="pr">0</span></div>
+</div>
+
+<div class="panel">
+    <div id="rare">Normal Bee 🐝</div>
+</div>
+
+<script>
+let honey=0;
+let clickPower=1;
+let autoBees=0;
+let prestigeLevel=0;
+
+function load(){
+    try{
+        let d = JSON.parse(localStorage.getItem("hf_rollic"));
+        if(d){
+            honey=d.honey||0;
+            clickPower=d.clickPower||1;
+            autoBees=d.autoBees||0;
+            prestigeLevel=d.prestigeLevel||0;
+        }
+    }catch(e){}
+}
+load();
+
+function save(){
+    localStorage.setItem("hf_rollic", JSON.stringify({
+        honey,clickPower,autoBees,prestigeLevel
+    }));
+}
+
+function format(n){
+    if(n<1000) return Math.floor(n);
+    if(n<1e6) return (n/1000).toFixed(1)+"K";
+    if(n<1e9) return (n/1e6).toFixed(1)+"M";
+    return (n/1e9).toFixed(1)+"B";
+}
+
+function tap(){
+    let mult = 1 + prestigeLevel*0.5;
+    honey += clickPower * mult;
+    updateRare();
+    update();
+}
+
+function buyClick(){
+    let cost = Math.floor(15 * Math.pow(1.2, clickPower));
+    if(honey>=cost){
+        honey-=cost;
+        clickPower++;
+        update();
+    }
+}
+
+function buyAuto(){
+    let cost = Math.floor(60 * Math.pow(1.25, autoBees));
+    if(honey>=cost){
+        honey-=cost;
+        autoBees++;
+        update();
+    }
+}
+
+function prestige(){
+    if(honey < 1000) return;
+
+    prestigeLevel++;
+    honey=0;
+    clickPower=1;
+    autoBees=0;
+
+    update();
+}
+
+function updateRare(){
+    let r = Math.random();
+
+    let txt="Normal Bee 🐝";
+
+    if(r>0.97) txt="🔥 LEGENDARY GOLD BEE";
+    else if(r>0.85) txt="✨ Rare Bee";
+    else if(r>0.6) txt="⚡ Fast Bee";
+
+    document.getElementById("rare").innerHTML =
+        (txt.includes("LEGENDARY") ? '<span class="legendary">'+txt+'</span>' : txt);
+}
+
+function update(){
+    honey += autoBees * (1 + prestigeLevel*0.3);
+
+    document.getElementById("honey").innerText="🍯 "+format(honey);
+    document.getElementById("cp").innerText=clickPower;
+    document.getElementById("ab").innerText=autoBees;
+    document.getElementById("pr").innerText=prestigeLevel;
+
+    save();
+}
+
+setInterval(()=>{
+    update();
+},1000);
+
+update();
+</script>
+
+</body>
+</html>
